@@ -1,33 +1,61 @@
+
 import os
 import streamlit as st
 
 st.set_page_config(
     page_title="AI Research Agent",
     page_icon="🔬",
-    layout="wide",
+    layout="wide"
 )
 
 st.title("🔬 AI Research Agent")
-st.caption("Research a topic and generate a structured report with CrewAI, Groq and DuckDuckGo.")
+st.write("Enter a topic and generate an AI research report.")
 
-# Read the secret before importing the agent module.
+# Load Groq API key
 try:
-    api_key = st.secrets["GROQ_API_KEY"]
-    if not api_key or api_key == "your_groq_api_key_here":
-        raise ValueError("Please add your real Groq API key.")
-    os.environ["GROQ_API_KEY"] = api_key
+    os.environ["GROQ_API_KEY"] = st.secrets["GROQ_API_KEY"]
 except Exception:
-    st.error("Groq API key is missing. Add GROQ_API_KEY in Streamlit Cloud → App settings → Secrets.")
+    st.error("Groq API key is missing. Add it in Streamlit Secrets.")
     st.stop()
 
+# Research topic
 topic = st.text_area(
-    "Research topic",
-    placeholder="Example: Applications of artificial intelligence in cyber security",
-    height=110,
+    "Enter your research topic",
+    placeholder="Example: Artificial Intelligence in Cyber Security",
+    height=120
 )
 
-depth = st.selectbox("Research depth", ["Standard", "Detailed"], index=0)
+# Generate report
+if st.button("🚀 Generate Research Report", type="primary"):
 
-if st.button("🚀 Generate research report", type="primary", disabled=not topic.strip()):
-    try:
-        from research_agent import generate_research_report
+    if not topic.strip():
+        st.warning("Please enter a research topic.")
+
+    else:
+        try:
+            with st.spinner("AI agent is researching..."):
+
+                from research_agent import generate_research_report
+
+                report = generate_research_report(topic.strip())
+
+            st.session_state["report"] = report
+            st.success("Research completed successfully!")
+
+        except Exception as e:
+            st.error(f"Error: {str(e)}")
+
+# Display report
+if "report" in st.session_state:
+
+    st.divider()
+    st.subheader("📄 Research Report")
+
+    st.markdown(st.session_state["report"])
+
+    st.download_button(
+        label="⬇️ Download Research Report",
+        data=st.session_state["report"],
+        file_name="research_report.md",
+        mime="text/markdown"
+    )
